@@ -130,7 +130,7 @@ def verify_data():
             print(f"Elasticsearch: {count:,} events indexed")
             if count == 0:
                 print("  No data yet. Run: python log_generator/log_generator.py")
-                print("  Then wait ~30 seconds for Logstash to ingest.")
+                print("  Then run: python detection/ingest_logs.py")
             return count
     except Exception as e:
         print(f"Could not reach Elasticsearch: {e}")
@@ -153,7 +153,7 @@ if __name__ == "__main__":
         print("  Kibana:          http://localhost:5601")
         print("  Discover:        Analytics → Discover")
         print("  Data view:       NSERC ICS Threat Logs")
-        print("  Detection rules: Security → Rules")
+        print("  Detection rules: Security → Rules (when supported by the local license)")
         print("=" * 55)
 
     except Exception as e:
