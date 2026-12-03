@@ -1,0 +1,54 @@
+name: End-to-end threat dashboard validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "log_generator/**"
+      - "detection/**"
+      - "docker-compose.yml"
+      - "requirements.txt"
+      - ".github/workflows/end-to-end.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  siem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ingestion dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Start Elasticsearch and Kibana
+        run: docker compose up -d
+      - name: Wait for Elasticsearch
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s" >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Generate and index synthetic SCADA events
+        run: |
+          python log_generator/log_generator.py
+          python detection/ingest_logs.py
+      - name: Configure Kibana data view and detections
+        run: python detection/setup_kibana.py
+      - name: Verify indexed events
+        run: |
+          count=$(curl -fsS "http://localhost:9200/nserc-ics-threats-*/_count" | python -c "import json,sys; print(json.load(sys.stdin)['count'])")
+          test "$count" -gt 0
+          echo "Indexed $count simulated events."
+      - name: Stop services
+        if: always()
+        run: docker compose down -v
