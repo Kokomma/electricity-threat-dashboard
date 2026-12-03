@@ -50,53 +50,42 @@ Nigeria's electricity infrastructure is **critical national infrastructure** —
 └─────────────────────────────────────────────────────────────┘
 ---
 
-## 🚀 Quick Start
+## 🚀 Quick Start (Local Demo)
 
-### Step 1 — Generate Attack Logs
+### Prerequisites
+- Python 3.11+
+- Docker Desktop
+
+### 1. Install dependencies
 ```bash
 git clone https://github.com/Kokomma/electricity-threat-dashboard
 cd electricity-threat-dashboard
 pip install -r requirements.txt
+```
+
+### 2. Start Elasticsearch and Kibana
+```bash
+docker compose up -d
+```
+
+Wait until Elasticsearch is healthy, then confirm Kibana is ready at [http://localhost:5601](http://localhost:5601).
+
+### 3. Generate and index the simulated events
+```bash
 python log_generator/log_generator.py
+python detection/ingest_logs.py
 ```
 
-### Step 2 — Start ELK Stack
-```bash
-docker-compose up -d
-# Wait ~2 minutes for all services to start
-```
+The generator saves the simulated events under `logs/`. The ingestion script sends them to Elasticsearch, adding an `@timestamp` field for Kibana.
 
-### Step 3 — Verify Elasticsearch received data
-```bash
-curl http://localhost:9200/nserc-ics-threats-*/_count
-```
-
-### Step 4 — Setup Kibana detection rules
+### 4. Create the Kibana data view and detection rules
 ```bash
 python detection/setup_kibana.py
 ```
 
-### Step 5 — Open Kibana
-http://localhost:5601
-Analytics → Discover → select "NSERC ICS Threat Logs"
-Security → Rules → enable NSERC detection rules
+Open Kibana and go to **Analytics → Discover**, then select **NSERC ICS Threat Logs**. The setup script also attempts to create five detection rules and reports any rules the local Kibana edition does not support.
 
----
-
-## ⚔️ Attack Scenarios
-
-| Scenario | MITRE Technique | Severity | Protocol |
-|---------|----------------|----------|---------|
-| SCADA Brute Force | T0866 — Exploitation of Remote Services | HIGH | RDP |
-| Modbus Reconnaissance | T0846 — Remote System Discovery | MEDIUM | Modbus/TCP |
-| IEC 61850 Trip Command | T0855 — Unauthorized Command | CRITICAL | IEC 61850 |
-| Historian Exfiltration | T0852 — Data Collection | HIGH | SMB |
-| Ransomware Lateral Movement | T0812 — Default Credentials | CRITICAL | SMB |
-| DNP3 Replay Attack | T0830 — Adversary-in-the-Middle | CRITICAL | DNP3 |
-| VPN Phishing | T0865 — Spearphishing Attachment | MEDIUM | HTTPS |
-| PLC Process Manipulation | T0800 — Firmware Manipulation | CRITICAL | Modbus/TCP |
-| OT Network Port Scan | T0840 — Network Enumeration | LOW | ICMP |
-| Engineering WS Compromise | T0871 — Execution through API | HIGH | WinRM |
+Stop the containers with `docker compose down`. These generated events are synthetic and are for demonstration only.
 
 ---
 
@@ -112,9 +101,9 @@ Security → Rules → enable NSERC detection rules
 |------|---------|
 | Python 3.11 | Log generation, Kibana setup |
 | Elasticsearch 8.13 | Search and analytics engine |
-| Logstash 8.13 | Log ingestion and enrichment |
+| Python requests | Bulk event ingestion into Elasticsearch |
 | Kibana 8.13 | Visualisation and SIEM |
-| Filebeat 8.13 | Log shipping |
+
 | Docker Compose | Full stack orchestration |
 | MITRE ATT&CK for ICS | Threat classification framework |
 
